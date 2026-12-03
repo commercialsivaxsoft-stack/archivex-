@@ -212,7 +212,7 @@ async function team(){
 $("inv-f").onsubmit=async function(e){e.preventDefault();
   var em=$("ie").value.trim().toLowerCase(),ro=$("ir").value;
   say("im","Envoi en cours…",true);
-  var r=await sb.functions.invoke("invite",{body:{email:em,role:ro,redirectTo:location.protocol==="file:"?undefined:location.origin+location.pathname}});
+  var r=await sb.functions.invoke("smart-endpoint",{body:{email:em,role:ro,redirectTo:location.protocol==="file:"?undefined:location.origin+location.pathname}});
   if(!r.error){say("im",r.data&&r.data.existing?"Invitation enregistrée. Cette personne a déjà un compte : elle n’a qu’à se connecter.":"Invitation envoyée par e-mail.",true);$("ie").value="";return team()}
   var r2=await sb.from("invitations").insert({company_id:co,email:em,role:ro});
   if(r2.error)return say("im",r2.error.code==="23505"?"Cette personne est déjà invitée.":r2.error.message);

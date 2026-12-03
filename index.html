@@ -131,7 +131,8 @@ function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);v===null?lo
 
 var INV=/type=(invite|recovery)/.test(location.hash);
 async function boot(){
-  var u=ls("ax_url"),k=ls("ax_key");
+  var DEF_URL="https://yhnznajoecgqkpnvpext.supabase.co",DEF_KEY="sb_publishable_L_oi3kAUnYWAeYTQZhorSw_pNzzuYdf";
+  var u=ls("ax_url")||DEF_URL,k=ls("ax_key")||DEF_KEY;
   if(!u||!k)return view("cfg");
   sb=supabase.createClient(u,k);
   var r=await sb.auth.getSession();

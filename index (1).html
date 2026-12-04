@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ARCHIVEX SECURE — Cloud</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+:root{--bg:#061a3a;--card:#0e1f40;--fld:#0b1730;--line:#33415f;--ink:#f2f5fb;--mute:#9aa6c0;--or:#ff6b1a;--ok:#3ecf8e;--bad:#ff6b6b;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:520px;margin:0 auto;padding:16px 14px 40px}
+.hide{display:none!important}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:16px}
+h1{font-size:1.25rem;margin:0}h1 span{color:var(--or)}h2{margin:0 0 6px;font-size:1.35rem}
+p{color:var(--mute);margin:0 0 10px}
+label{display:block;font-weight:700;font-size:.85rem;color:#c5d0ea;margin:14px 0 6px}
+input,select,button{font:inherit;color:inherit}
+.in,select{width:100%;min-height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--fld);padding:0 14px}
+select option{color:#000}
+.btn{min-height:48px;border-radius:14px;border:0;background:#242a3a;font-weight:700;padding:0 18px;cursor:pointer;width:100%;margin-top:12px}
+.or{background:var(--or)}
+.row{display:flex;gap:10px}.row .btn{margin-top:12px}
+:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.bar small{color:var(--mute);display:block}
+.tabs{display:flex;gap:8px;margin-bottom:14px;overflow-x:auto}
+.tab{flex:1 0 auto;border:0;border-radius:14px;padding:12px 16px;background:#0c2150;font-weight:700;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--or)}
+.msg{margin-top:10px;font-weight:600}.ok{color:var(--ok)}.ko{color:var(--bad)}
+.it{border-top:1px solid var(--line);padding:12px 0}.it b{display:block}.it small{color:var(--mute)}
+.hint{color:var(--mute);font-size:.85rem;margin-top:6px}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.scrim.on{display:flex}
+.sheet{background:var(--card);width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:12px 18px calc(18px + env(safe-area-inset-bottom,0px));max-height:90%;overflow:auto}
+.grip{width:48px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
+.opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;padding:8px;border-radius:14px;cursor:pointer;color:var(--ink)}
+.opt[aria-checked="true"]{background:#1d2a55}
+.ico{flex:none;width:44px;height:44px;border-radius:50%;background:#26324f;display:grid;place-items:center;font-size:1.2rem}
+.opt[aria-checked="true"] .ico{background:#3b82f6}
+.opt b{display:block}.opt small{color:var(--mute)}
+.opt .r{margin-left:auto;flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--mute)}
+.opt[aria-checked="true"] .r{border:8px solid #3b82f6}
+</style>
+</head>
+<body>
+<div class="w">
+  <div class="bar"><h1>ARCHIVEX <span>SECURE</span><small id="who"></small></h1><button class="btn" id="out" style="width:auto;margin:0" hidden>Quitter</button></div>
+
+  <section id="v-cfg" class="card hide">
+    <h2>Connexion au serveur</h2>
+    <p>Collez l’adresse du projet et la clé « anon » (Supabase : Project Settings, API). Ne collez jamais la clé « service_role ».</p>
+    <label for="cu">Adresse du projet</label><input class="in" id="cu" placeholder="https://xxxx.supabase.co">
+    <label for="ck">Clé anon</label><input class="in" id="ck">
+    <button class="btn or" id="csave">Enregistrer</button>
+    <div class="msg" id="cm"></div>
+  </section>
+
+  <section id="v-auth" class="card hide">
+    <h2>Connexion</h2>
+    <label for="em">E-mail</label><input class="in" id="em" type="email" autocomplete="username">
+    <label for="pw">Mot de passe (8 caractères minimum)</label><input class="in" id="pw" type="password" autocomplete="current-password">
+    <div class="row"><button class="btn or" id="login">Se connecter</button><button class="btn" id="signup">Créer un compte</button></div>
+    <div class="msg" id="am" role="status"></div>
+    <button class="btn" id="reset" style="background:none;border:1px solid var(--line)">Changer de serveur</button>
+  </section>
+
+  <section id="v-co" class="card hide">
+    <h2>Votre entreprise</h2>
+    <p>Vous en serez l’administrateur. Les données de chaque entreprise sont isolées.</p>
+    <label for="cn">Nom de l’entreprise</label><input class="in" id="cn">
+    <button class="btn or" id="cgo">Créer</button>
+    <div class="msg" id="cmsg"></div>
+  </section>
+
+  <section id="v-pw" class="card hide">
+    <h2>Bienvenue</h2>
+    <p>Choisissez votre mot de passe pour rejoindre l’entreprise.</p>
+    <label for="np">Mot de passe (8 caractères minimum)</label><input class="in" id="np" type="password" autocomplete="new-password">
+    <button class="btn or" id="pgo">Valider</button>
+    <div class="msg" id="pm" role="status"></div>
+  </section>
+
+  <section id="v-app" class="hide">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-t="list" aria-selected="true">Archives</button>
+      <button class="tab" role="tab" data-t="new" aria-selected="false">Nouvelle archive</button>
+      <button class="tab" role="tab" data-t="team" aria-selected="false">Équipe</button>
+      <button class="tab" role="tab" data-t="clo" aria-selected="false">Clôture</button>
+      <button class="tab" role="tab" data-t="qr" aria-selected="false">Scan QR</button>
+      <button class="tab" role="tab" data-t="reg" aria-selected="false">Registre</button>
+      <button class="tab" role="tab" data-t="cpt" aria-selected="false">Mon pack</button>
+    </div>
+    <div id="t-list" class="card">
+      <input class="in" id="q" placeholder="Rechercher : nom, dossier, emplacement…" aria-label="Recherche">
+      <p id="cnt" style="margin-top:8px"></p>
+      <div id="rows"></div>
+      <button class="btn" id="csv">Exporter en CSV</button>
+    </div>
+    <form id="t-new" class="card hide" autocomplete="off">
+      <h2>Nouvelle archive</h2>
+      <label for="nm">Nom</label><input class="in" id="nm" required>
+      <label for="ty">Type</label><select id="ty"><option>Numérique</option><option>Papier</option></select><div class="hint">Choisir le type de document à archiver</div>
+      <label>Catégorie</label><button type="button" class="in" id="ct" style="text-align:left;cursor:pointer">Juridique</button><div class="hint">Classer pour retrouver plus facilement</div>
+      <label for="dos">Numéro de dossier</label>
+      <div class="row"><input class="in" id="dos" required style="margin-top:0"><button type="button" class="btn" id="auto" style="width:auto;margin-top:0">Auto</button></div>
+      <label for="fn">Fichier référencé</label><input class="in" id="fn">
+      <label for="dt">Date du document</label><input class="in" type="date" id="dt" required><div class="hint">Date de création ou de signature du document</div>
+      <label for="dua">DUA – durée d’utilité administrative</label><select id="dua"><option value="6">6 mois</option><option value="12">1 an</option><option value="24">2 ans</option><option value="36">3 ans</option><option value="60" selected>5 ans</option><option value="120">10 ans</option><option value="360">30 ans</option><option value="0">Illimitée</option></select><div class="hint">Durée légale de conservation du document</div>
+      <label for="loc">Emplacement</label><input class="in" id="loc" value="Rayon A-03 / Cloud AES"><div class="hint">Stockage physique ou cloud</div>
+      <label for="cf">Confidentialité</label><select id="cf"><option>Blanc — Public</option><option>Bleu — Interne</option><option selected>Noir — Confidentiel</option><option>Rouge — Strictement confidentiel</option></select><div class="hint">Niveau d’accès et de protection</div>
+      <label for="tg">Tags (séparés par des virgules)</label><input class="in" id="tg">
+      <button class="btn or" type="submit">Créer l’archive</button>
+      <div class="msg" id="nm2" role="status"></div>
+    </form>
+    <div id="t-team" class="card hide">
+      <h2>Équipe</h2>
+      <div id="mem"></div>
+      <form id="inv-f" class="hide" autocomplete="off">
+        <label for="ie">Inviter par e-mail</label><input class="in" id="ie" type="email" required>
+        <label for="ir">Rôle</label><select id="ir"><option value="archiviste">Archiviste</option><option value="lecteur">Lecteur</option><option value="admin">Admin</option></select>
+        <button class="btn or" type="submit">Inviter</button>
+        <div class="msg" id="im" role="status"></div>
+        <h2 style="margin-top:18px;font-size:1.1rem">Invitations en attente</h2>
+        <div id="pend"></div>
+      </form>
+    </div>
+    <div id="t-clo" class="card hide">
+      <h2>Archives par année &amp; clôture</h2>
+      <p>Une année clôturée verrouille ses archives : plus de création, de modification ni de suppression. Seul un admin peut clôturer, et c’est définitif.</p>
+      <div id="yrs"></div>
+      <h2 style="margin-top:18px;font-size:1.1rem">Historique des clôtures</h2>
+      <div id="hist"></div>
+      <div class="msg" id="clm" role="status"></div>
+    </div>
+    <div id="t-qr" class="card hide">
+      <h2>Scan QR</h2>
+      <p>Scannez l’étiquette d’un carton ou d’un dossier, ou saisissez son code.</p>
+      <video id="vid" class="hide" playsinline muted style="width:100%;border-radius:14px"></video>
+      <button class="btn" id="qcam" type="button">Ouvrir la caméra</button>
+      <label for="qc">Code carton / dossier</label><input class="in" id="qc" placeholder="Ex. DOS-2026-001">
+      <button class="btn or" id="qgo" type="button">Rechercher</button>
+      <div class="msg" id="sc" role="status"></div><div id="qres"></div>
+    </div>
+    <div id="t-reg" class="card hide">
+      <h2>Registre &amp; audit</h2>
+      <p>Registre des archives en PDF (modèle à faire valider selon les exigences de l’ARTCI) et journal d’audit de toutes les actions.</p>
+      <button class="btn or" id="regpdf" type="button">Registre des archives (PDF)</button>
+      <button class="btn" id="audpdf" type="button">Journal d’audit (PDF)</button>
+      <div class="msg" id="rgm" role="status"></div>
+      <h2 style="margin-top:18px;font-size:1.1rem">Dernières actions</h2><div id="aud"></div>
+    </div>
+    <div id="t-cpt" class="card hide">
+      <h2 id="pk">Pack</h2><ul id="pkl" style="color:var(--mute)"></ul>
+      <h2 style="font-size:1.1rem;margin-top:14px">Informations du client</h2>
+      <label for="rsoc">Nom / raison sociale</label><input class="in" id="rsoc">
+      <label for="rccm">RCCM</label><input class="in" id="rccm">
+      <label for="ctel">Téléphone</label><input class="in" id="ctel" type="tel">
+      <label for="cmail">E-mail</label><input class="in" id="cmail" type="email">
+      <button class="btn" id="csavec" type="button">Enregistrer</button>
+      <label for="fnum">N° de facture</label><input class="in" id="fnum" value="ARCH-PART-2026-001">
+      <button class="btn or" id="fact" type="button">Générer la facture</button>
+      <div class="msg" id="cpm" role="status"></div>
+    </div>
+  </section>
+</div>
+
+<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="Sélectionner une catégorie">
+  <div class="grip"></div><h2>Nouvelle archive</h2><p>Sélectionnez une catégorie</p>
+  <div id="opts" role="radiogroup"></div>
+  <button type="button" class="btn" id="addcat" style="background:none;border:1px solid var(--line);color:#6ea0ff">+ Ajouter une catégorie personnalisée</button>
+</div></div>
+<script>
+var $=function(i){return document.getElementById(i)},sb=null,me=null,co=null,role="",A=[];
+var CATS=["Juridique","Finance & Comptabilité","RH & Paie","Commercial & Clients","Opérationnel & Technique","Réglementaire & Conformité","HSE / Qualité","IT & Systèmes"];
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function say(id,t,ok){var e=$(id);e.className="msg "+(ok?"ok":"ko");e.textContent=t}
+function view(n){["cfg","auth","co","pw","app"].forEach(function(v){$("v-"+v).classList.toggle("hide",v!==n)});$("out").hidden=(n==="cfg"||n==="auth"||n==="pw")}
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}
+
+var INV=/type=(invite|recovery)/.test(location.hash);
+async function boot(){
+  var DEF_URL="https://yhnznajoecgqkpnvpext.supabase.co",DEF_KEY="sb_publishable_L_oi3kAUnYWAeYTQZhorSw_pNzzuYdf";
+  var u=ls("ax_url")||DEF_URL,k=ls("ax_key")||DEF_KEY;
+  if(!u||!k)return view("cfg");
+  sb=supabase.createClient(u,k);
+  var r=await sb.auth.getSession();
+  if(r.data.session){me=r.data.session.user;if(INV)view("pw");else enter()}else view("auth");
+}
+$("csave").onclick=function(){var u=$("cu").value.trim().replace(/\/$/,""),k=$("ck").value.trim();
+  if(!/^https:\/\/.+\..+/.test(u)||k.length<20)return say("cm","Adresse https et clé anon requises.");
+  ls("ax_url",u);ls("ax_key",k);boot()};
+$("reset").onclick=function(){ls("ax_url",null);ls("ax_key",null);view("cfg")};
+
+async function auth(mode){
+  var em=$("em").value.trim(),pw=$("pw").value;
+  if(!em||pw.length<8)return say("am","E-mail et mot de passe de 8 caractères minimum.");
+  var r=mode==="in"?await sb.auth.signInWithPassword({email:em,password:pw}):await sb.auth.signUp({email:em,password:pw});
+  if(r.error)return say("am",r.error.message);
+  if(!r.data.session)return say("am","Compte créé. Confirmez votre e-mail, puis connectez-vous.",true);
+  me=r.data.user;enter();
+}
+$("login").onclick=function(){auth("in")};$("signup").onclick=function(){auth("up")};
+$("out").onclick=async function(){await sb.auth.signOut();me=co=null;A=[];enter.tried=false;$("who").textContent="";view("auth")};
+
+async function enter(){
+  var r=await sb.from("members").select("company_id,role,companies(name,plan,raison_sociale,rccm,telephone,email_contact)").eq("user_id",me.id).maybeSingle();
+  if(r.error)r=await sb.from("members").select("company_id,role,companies(name)").eq("user_id",me.id).maybeSingle();
+  if(r.error){view("auth");return say("am",r.error.message)}
+  if(!r.data){if(!enter.tried){enter.tried=true;var ai=await sb.rpc("accept_invitation");if(!ai.error)return enter()}return view("co")}
+  co=r.data.company_id;role=r.data.role;CO=r.data.companies||{};PLAN=CO.plan||"START";
+  $("who").textContent=CO.name+" • "+role+" • "+PLAN;
+  await loadCats();
+  $("dt").value=new Date().toISOString().slice(0,10);
+  view("app");load();
+}
+$("cgo").onclick=async function(){var n=$("cn").value.trim();if(!n)return say("cmsg","Nom requis.");
+  var r=await sb.rpc("create_company",{cname:n});if(r.error)return say("cmsg",r.error.message);enter()};
+
+async function load(){
+  var r=await sb.from("archives").select("*").order("created_at",{ascending:false}).limit(1000);
+  if(r.error)return say("cnt",r.error.message);
+  A=r.data;draw();
+}
+function draw(){
+  var q=$("q").value.toLowerCase();
+  var L=A.filter(function(a){return!q||(a.nom+a.dos+a.emplacement+(a.tags||"")).toLowerCase().indexOf(q)>=0});
+  $("cnt").className="";$("cnt").textContent=L.length+" archive(s) affichée(s).";
+  $("rows").innerHTML=L.map(function(a){return'<div class="it"><b>'+esc(a.dos)+" — "+esc(a.nom)+'</b><small>'+esc(a.categorie)+" • "+esc(a.emplacement)+" • "+dot(a.confidentialite)+esc(a.confidentialite)+'<br>'+esc(a.date_doc)+(a.expire?" → expire le "+esc(a.expire):" • sans expiration")+'</small><button class="btn" data-qr="'+esc(a.id)+'" style="width:auto;min-height:34px;margin:6px 0 0">Étiquette QR</button></div>'}).join("");
+}
+$("q").oninput=draw;
+
+document.querySelector(".tabs").onclick=function(e){var b=e.target.closest(".tab");if(!b)return;
+  document.querySelectorAll(".tab").forEach(function(t){t.setAttribute("aria-selected",t===b)});
+  ["list","new","team","clo","qr","reg","cpt"].forEach(function(t){$("t-"+t).classList.toggle("hide",b.dataset.t!==t)});
+  stopScan();if(b.dataset.t==="team")team();if(b.dataset.t==="clo")clo();if(b.dataset.t==="reg")reg();if(b.dataset.t==="cpt")cpt()};
+$("auto").onclick=function(){var y=($("dt").value||"").slice(0,4)||new Date().getFullYear();
+  var n=A.filter(function(a){return a.dos.indexOf("DOS-"+y)===0}).length+1;$("dos").value="DOS-"+y+"-"+("00"+n).slice(-3)};
+$("t-new").onsubmit=async function(e){e.preventDefault();
+  var d=$("dt").value,y=+$("dua").value,x=null;
+  if(y){var t=new Date(d);t.setMonth(t.getMonth()+y);x=t.toISOString().slice(0,10)}
+  var r=await sb.from("archives").insert({company_id:co,dos:$("dos").value.trim(),nom:$("nm").value.trim(),type:$("ty").value,categorie:CUR,fichier:$("fn").value.trim(),date_doc:d,dua:Math.round(y/12),dua_mois:y,expire:x,emplacement:$("loc").value.trim(),confidentialite:$("cf").value,tags:$("tg").value.trim()});
+  if(r.error)return say("nm2",r.error.code==="23505"?"Ce numéro de dossier existe déjà.":r.error.code==="42501"?"Refusé : droits insuffisants ou année clôturée.":r.error.message);
+  say("nm2","Archive créée.",true);$("nm").value="";$("dos").value="";$("fn").value="";$("tg").value="";load()};
+
+$("csv").onclick=function(){
+  var H=["Dossier","Nom","Type","Catégorie","Fichier","Date","DUA","Expiration","Emplacement","Confidentialité","Tags"];
+  var R=A.map(function(a){return[a.dos,a.nom,a.type,a.categorie,a.fichier,a.date_doc,a.dua,a.expire,a.emplacement,a.confidentialite,a.tags]});
+  var s="\ufeff"+[H].concat(R).map(function(r){return r.map(function(c){c=String(c==null?"":c);if(/^[=+\-@\t\r]/.test(c))c="'"+c;return'"'+c.replace(/"/g,'""')+'"'}).join(";")}).join("\r\n");
+  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([s],{type:"text/csv;charset=utf-8"}));a.download="archivex.csv";document.body.appendChild(a);a.click();a.remove()};
+
+/* Équipe et invitations */
+async function team(){
+  var isA=role==="admin";
+  var m=await sb.from("members").select("user_id,email,role").order("email");
+  $("mem").innerHTML=(m.data||[]).map(function(x){return'<div class="it"><b>'+esc(x.email)+'</b><small>'+esc(x.role)+(x.user_id===me.id?" (vous)":"")+'</small>'+(isA&&x.user_id!==me.id?'<button class="btn" data-rm="'+esc(x.user_id)+'" style="width:auto;min-height:36px;margin:6px 0 0">Retirer</button>':"")+'</div>'}).join("");
+  $("inv-f").classList.toggle("hide",!isA);
+  if(!isA)return;
+  var i=await sb.from("invitations").select("id,email,role").order("created_at",{ascending:false});
+  $("pend").innerHTML=(i.data||[]).length?i.data.map(function(x){return'<div class="it"><b>'+esc(x.email)+'</b><small>'+esc(x.role)+'</small><button class="btn" data-ci="'+esc(x.id)+'" style="width:auto;min-height:36px;margin:6px 0 0">Annuler</button></div>'}).join(""):'<p>Aucune invitation en attente.</p>';
+}
+$("inv-f").onsubmit=async function(e){e.preventDefault();
+  var em=$("ie").value.trim().toLowerCase(),ro=$("ir").value;
+  say("im","Envoi en cours…",true);
+  var r=await sb.functions.invoke("smart-endpoint",{body:{email:em,role:ro,redirectTo:location.protocol==="file:"?undefined:location.origin+location.pathname}});
+  if(!r.error){say("im",r.data&&r.data.existing?"Invitation enregistrée. Cette personne a déjà un compte : elle n’a qu’à se connecter.":"Invitation envoyée par e-mail.",true);$("ie").value="";return team()}
+  var r2=await sb.from("invitations").insert({company_id:co,email:em,role:ro});
+  if(r2.error)return say("im",r2.error.code==="23505"?"Cette personne est déjà invitée.":r2.error.message);
+  say("im","Invitation enregistrée, mais l’e-mail automatique n’est pas disponible (fonction « invite » non déployée). Prévenez la personne vous-même.",true);$("ie").value="";team()};
+$("t-team").onclick=async function(e){
+  var rm=e.target.closest("[data-rm]"),ci=e.target.closest("[data-ci]");
+  if(rm&&confirm("Retirer ce membre de l’entreprise ?")){var r=await sb.from("members").delete().eq("user_id",rm.dataset.rm);if(r.error)alert(r.error.message);team()}
+  if(ci){var r2=await sb.from("invitations").delete().eq("id",ci.dataset.ci);if(r2.error)alert(r2.error.message);team()}};
+
+/* Offre, QR, registre, audit, facture */
+var PLAN="START",CO={},scanStream=null,scanOn=false;
+var PACKS={START:["Utilisateurs illimités","1 000 archives par an","Catégories + DUA de 6 mois à 5 ans et plus","Confidentialité Bleu / Blanc / Noir / Rouge","N° de dossier automatique","Export + Scanner PDF","Support WhatsApp","Scan QR via mobile pour retrouver un carton ou un dossier archivé"],PRO:["Clôture au 31 décembre à 00h00","Étiquette QR","Registre légal ARTCI PDF + audit complet","Rôles Admin / Archiviste / Lecteur","Support prioritaire"],ENTREPRISE:["Multi-sites / Multi-agences","Chef de projet dédié","Données sauvegardées annuellement","Chiffrement AES-256","Recherche en 2 secondes"]};
+function pro(){return PLAN!=="START"}
+function packList(p){return p==="ENTREPRISE"?PACKS.START.concat(PACKS.PRO,PACKS.ENTREPRISE):p==="PRO"?PACKS.START.concat(PACKS.PRO):PACKS.START}
+function dot(c){c=c||"";var k=/rouge|strict/i.test(c)?"#e5484d":/noir|confid/i.test(c)?"#111":/bleu|intern/i.test(c)?"#3b82f6":"#fff";return'<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+k+';border:1px solid #888;margin-right:5px"></span>'}
+function dl(b,n){var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=n;document.body.appendChild(a);a.click();a.remove()}
+function pd(v,n){v=String(v==null?"":v);return v.slice(0,n-1).padEnd(n)}
+function popup(html){var w=window.open("","_blank");if(!w){alert("Autorisez les fenêtres pop-up.");return}w.document.write(html+'<scr'+'ipt>onload=function(){print()}</scr'+'ipt>');w.document.close()}
+
+/* Étiquette QR */
+function label(a){
+  if(!pro())return alert("L’étiquette QR est disponible à partir du pack PRO.");
+  if(typeof qrcode==="undefined")return alert("Générateur de QR indisponible : vérifiez la connexion.");
+  var q=qrcode(0,"M");q.addData(a.dos);q.make();
+  popup('<!DOCTYPE html><meta charset="utf-8"><title>'+esc(a.dos)+'</title><style>body{font:14px system-ui;margin:0;display:grid;place-items:center;min-height:100vh}.l{border:2px solid #000;padding:14px;width:300px;text-align:center}.l svg{width:200px;height:200px}h1{font-size:20px;margin:6px 0}</style><div class="l">'+q.createSvgTag({cellSize:4,margin:0,scalable:true})+'<h1>'+esc(a.dos)+'</h1><div>'+esc(a.nom)+'</div><div>'+esc(a.emplacement||"")+'</div></div>');
+}
+$("rows").onclick=function(e){var b=e.target.closest("[data-qr]");if(!b)return;var a=A.filter(function(x){return x.id===b.dataset.qr})[0];if(a)label(a)};
+
+/* Scan QR */
+function qfind(){var c=$("qc").value.trim().toLowerCase();if(!c)return;
+  var L=A.filter(function(a){return(a.dos+" "+(a.emplacement||"")+" "+a.nom).toLowerCase().indexOf(c)>=0});
+  $("qres").innerHTML=L.length?L.map(function(a){return'<div class="it"><b>'+esc(a.dos)+" — "+esc(a.nom)+'</b><small>'+esc(a.categorie)+" • "+esc(a.emplacement)+'</small></div>'}).join(""):'<p>Aucun résultat pour « '+esc($("qc").value.trim())+' ».</p>'}
+function stopScan(){scanOn=false;if(scanStream)scanStream.getTracks().forEach(function(t){t.stop()});scanStream=null;$("vid").classList.add("hide")}
+$("qgo").onclick=qfind;
+$("qcam").onclick=async function(){
+  if(!("BarcodeDetector" in window))return say("sc","Scan par caméra non pris en charge ici : saisissez le code.");
+  try{scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});$("vid").srcObject=scanStream;await $("vid").play();$("vid").classList.remove("hide");scanOn=true;
+    var det=new BarcodeDetector({formats:["qr_code"]});
+    while(scanOn){try{var b=await det.detect($("vid"));if(b.length){$("qc").value=b[0].rawValue;stopScan();qfind();return}}catch(e){}await new Promise(function(r){setTimeout(r,300)})}
+  }catch(e){say("sc","Caméra refusée ou indisponible.")}};
+
+/* PDF texte */
+function s(t){return String(t).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\x20-\x7e]/g,"?").replace(/([\\()])/g,"\\$1")}
+function pdfText(title,head,rows){
+  var per=52,pg=[],i,o=[],kids=[];
+  for(i=0;i<rows.length;i+=per)pg.push(rows.slice(i,i+per));if(!pg.length)pg=[[]];
+  o[1]="<</Type/Catalog/Pages 2 0 R>>";o[3]="<</Type/Font/Subtype/Type1/BaseFont/Courier>>";
+  pg.forEach(function(rs,n){var p=4+n*2,c=p+1;kids.push(p+" 0 R");
+    var t="BT /F1 12 Tf 40 805 Td ("+s(title)+") Tj /F1 8 Tf 11 TL T* ";
+    head.concat([""],rs).forEach(function(l){t+="("+s(String(l).slice(0,100))+") ' "});
+    t+="("+s("Page "+(n+1)+"/"+pg.length)+") ' ET";
+    o[p]="<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</Font<</F1 3 0 R>>>>/Contents "+c+" 0 R>>";
+    o[c]="<</Length "+t.length+">>\nstream\n"+t+"\nendstream"});
+  o[2]="<</Type/Pages/Kids["+kids.join(" ")+"]/Count "+pg.length+">>";
+  var out="%PDF-1.4\n",off=[];
+  for(i=1;i<o.length;i++){off[i]=out.length;out+=i+" 0 obj\n"+o[i]+"\nendobj\n"}
+  var x=out.length;out+="xref\n0 "+o.length+"\n0000000000 65535 f \n";
+  for(i=1;i<o.length;i++)out+=("0000000000"+off[i]).slice(-10)+" 00000 n \n";
+  out+="trailer\n<</Size "+o.length+"/Root 1 0 R>>\nstartxref\n"+x+"\n%%EOF";
+  return new Blob([out],{type:"application/pdf"})}
+function ent(){return"Entreprise : "+(CO.raison_sociale||CO.name||"-")+"   RCCM : "+(CO.rccm||"-")}
+
+/* Registre et audit */
+async function reg(){
+  if(!pro()){$("aud").innerHTML="";return say("rgm","Registre et audit : disponibles à partir du pack PRO.")}
+  $("rgm").textContent="";
+  if(role!=="admin"){$("aud").innerHTML="<p>Le journal d’audit est réservé aux administrateurs.</p>";return}
+  var r=await sb.from("audit_log").select("at,action,tbl,user_email").order("at",{ascending:false}).limit(15);
+  $("aud").innerHTML=r.error?"<p>"+esc(r.error.message)+"</p>":(r.data||[]).map(function(x){return'<div class="it"><b>'+esc(x.action)+" "+esc(x.tbl)+'</b><small>'+esc((x.at||"").slice(0,16).replace("T"," "))+" • "+esc(x.user_email||"-")+'</small></div>'}).join("")||"<p>Aucune action enregistrée.</p>"}
+$("regpdf").onclick=function(){
+  if(!pro())return say("rgm","Disponible à partir du pack PRO.");
+  var rows=[pd("DOSSIER",15)+pd("NOM",25)+pd("CATEGORIE",17)+pd("DATE",11)+pd("EXPIRE",11)+"EMPLACEMENT"].concat(A.map(function(a){return pd(a.dos,15)+pd(a.nom,25)+pd(a.categorie,17)+pd(a.date_doc,11)+pd(a.expire||"-",11)+pd(a.emplacement,18)}));
+  dl(pdfText("REGISTRE DES ARCHIVES",[ent(),"Edite le "+new Date().toLocaleDateString("fr-FR")+" - "+A.length+" archive(s)","Modele a faire valider selon les exigences de l'ARTCI"],rows),"registre-archives.pdf");say("rgm","Registre généré.",true)};
+$("audpdf").onclick=async function(){
+  if(!pro())return say("rgm","Disponible à partir du pack PRO.");
+  if(role!=="admin")return say("rgm","Réservé aux administrateurs.");
+  var r=await sb.from("audit_log").select("at,action,tbl,user_email,row_id").order("at",{ascending:false}).limit(500);
+  if(r.error)return say("rgm",r.error.message);
+  var rows=[pd("DATE",17)+pd("ACTION",8)+pd("TABLE",13)+pd("UTILISATEUR",31)+"REF"].concat((r.data||[]).map(function(x){return pd((x.at||"").slice(0,16).replace("T"," "),17)+pd(x.action,8)+pd(x.tbl,13)+pd(x.user_email||"-",31)+pd(x.row_id,26)}));
+  dl(pdfText("JOURNAL D'AUDIT",[ent(),"Edite le "+new Date().toLocaleDateString("fr-FR")+" - "+(r.data||[]).length+" action(s) (500 max)"],rows),"journal-audit.pdf");say("rgm","Journal généré.",true)};
+
+/* Pack, informations client, facture */
+function cpt(){
+  $("pk").textContent="Pack "+PLAN;
+  $("pkl").innerHTML=packList(PLAN).map(function(x){return"<li>"+esc(x)+"</li>"}).join("");
+  $("rsoc").value=CO.raison_sociale||CO.name||"";$("rccm").value=CO.rccm||"";$("ctel").value=CO.telephone||"";$("cmail").value=CO.email_contact||"";
+}
+$("csavec").onclick=async function(){
+  if(role!=="admin")return say("cpm","Réservé aux administrateurs.");
+  var v={raison_sociale:$("rsoc").value.trim(),rccm:$("rccm").value.trim(),telephone:$("ctel").value.trim(),email_contact:$("cmail").value.trim()};
+  var r=await sb.from("companies").update(v).eq("id",co);
+  if(r.error)return say("cpm",r.error.message);
+  Object.assign(CO,v);say("cpm","Informations enregistrées.",true)};
+$("fact").onclick=function(){
+  var num=$("fnum").value.trim()||"ARCH-PART-2026-001";
+  var b=function(v){return v?esc(v):"……………………………"};
+  popup('<!DOCTYPE html><meta charset="utf-8"><title>Facture '+esc(num)+'</title><style>body{font:14px system-ui;margin:24px;color:#000}h1{font-size:22px}table{width:100%;border-collapse:collapse;margin:12px 0}td,th{border:1px solid #444;padding:8px;text-align:left}.sg{display:flex;gap:16px;margin-top:30px}.sg div{flex:1;border:1px solid #444;height:120px;padding:8px}</style><h1>FACTURE N° '+esc(num)+'</h1><p>Date : '+new Date().toLocaleDateString("fr-FR")+'</p><p><b>Pack facturé : '+esc(PLAN)+'</b></p><h3>Client</h3><p>Nom / raison sociale : '+b(CO.raison_sociale||CO.name)+'<br>RCCM : '+b(CO.rccm)+'<br>Téléphone : '+b(CO.telephone)+'<br>E-mail : '+b(CO.email_contact)+'</p><h3>Contenu du pack</h3><ul>'+packList(PLAN).map(function(x){return"<li>"+esc(x)+"</li>"}).join("")+'</ul><table><tr><th>Désignation</th><th>Montant (FCFA)</th></tr><tr><td>Pack '+esc(PLAN)+'</td><td>……………………</td></tr></table><div class="sg"><div>Signature</div><div>Cachet</div></div>')};
+
+/* Catégories */
+var CUR="Juridique",CL=[];
+var DEFC=[["Juridique","Contrats, RCCM, Statuts","⚖️"],["Finance & Comptabilité","Factures, DFE, Impôts","🏛️"],["RH & Paie","Contrats, CNPS, Bulletins","👥"],["Commercial & Clients","Devis, Commandes","💼"],["Opérationnel & Technique","Rapports, Bons","⚙️"],["Réglementaire & Conformité","ARTCI, ANRMP, DGI","🛡️"],["HSE / Qualité","Sécurité, Certifications","⛑️"],["IT & Systèmes","Licences, Sauvegardes","💻"]];
+async function loadCats(){
+  var r=await sb.from("categories").select("nom,description,icone,custom").order("ordre").order("nom");
+  CL=(!r.error&&r.data&&r.data.length)?r.data:DEFC.map(function(c){return{nom:c[0],description:c[1],icone:c[2],custom:false}});
+  if(!CL.some(function(c){return c.nom===CUR}))CUR=CL[0].nom;
+  $("ct").textContent=CUR;
+}
+function drawCats(){$("opts").innerHTML=CL.map(function(c,i){return'<button type="button" class="opt" role="radio" aria-checked="'+(c.nom===CUR)+'" data-i="'+i+'"><span class="ico">'+esc(c.icone||"📁")+'</span><span><b>'+esc(c.nom)+'</b><small>'+esc(c.description||"")+'</small></span><span class="r"></span></button>'}).join("")}
+$("ct").onclick=function(){drawCats();$("scrim").classList.add("on")};
+$("opts").onclick=function(e){var b=e.target.closest(".opt");if(!b)return;CUR=CL[+b.dataset.i].nom;$("ct").textContent=CUR;$("scrim").classList.remove("on")};
+$("scrim").onclick=function(e){if(e.target===this)this.classList.remove("on")};
+$("addcat").onclick=async function(){var n=prompt("Nom de la nouvelle catégorie");if(!n||!n.trim())return;
+  var d=prompt("Description (facultatif)")||"";
+  var r=await sb.from("categories").insert({company_id:co,nom:n.trim(),description:d.trim(),icone:"📁",custom:true,ordre:100});
+  if(r.error)return alert(r.error.code==="23505"?"Cette catégorie existe déjà.":r.error.message);
+  CUR=n.trim();await loadCats();drawCats()};
+
+/* Clôture des années */
+async function clo(){
+  if(!pro()){$("yrs").innerHTML="<p>La clôture annuelle est disponible à partir du pack PRO.</p>";$("hist").innerHTML="";return}
+  var isA=role==="admin",n={};
+  A.forEach(function(a){var k=a.date_doc.slice(0,4);n[k]=(n[k]||0)+1});
+  var c=await sb.from("closed_years").select("year,closed_at").order("year",{ascending:false});
+  var cl={};(c.data||[]).forEach(function(x){cl[x.year]=1});
+  var ks=Object.keys(n).sort().reverse();
+  $("yrs").innerHTML=ks.length?ks.map(function(k){return'<div class="it"><b>'+k+'</b><small>'+n[k]+" archive(s) • "+(cl[k]?"clôturée":"ouverte")+'</small>'+(isA&&!cl[k]?'<button class="btn" data-y="'+k+'" style="width:auto;min-height:36px;margin:6px 0 0">Clôturer</button>':"")+'</div>'}).join(""):"<p>Aucune archive enregistrée.</p>";
+  $("hist").innerHTML=(c.data||[]).length?c.data.map(function(x){return"<p>Année "+x.year+" clôturée le "+new Date(x.closed_at).toLocaleDateString("fr-FR")+"</p>"}).join(""):"<p>Aucune clôture enregistrée.</p>";
+}
+$("t-clo").onclick=async function(e){var b=e.target.closest("[data-y]");if(!b)return;
+  if(!confirm("Clôturer "+b.dataset.y+" ? Ses archives seront verrouillées définitivement."))return;
+  var r=await sb.from("closed_years").insert({company_id:co,year:+b.dataset.y});
+  if(r.error)return say("clm",r.error.message);say("clm","Année "+b.dataset.y+" clôturée.",true);clo()};
+
+/* Mot de passe après invitation */
+$("pgo").onclick=async function(){var p=$("np").value;if(p.length<8)return say("pm","8 caractères minimum.");
+  var r=await sb.auth.updateUser({password:p});if(r.error)return say("pm",r.error.message);
+  INV=false;try{history.replaceState(null,"",location.pathname)}catch(e){}me=r.data.user;enter()};
+
+boot();
+</script>
+</body>
+</html>
